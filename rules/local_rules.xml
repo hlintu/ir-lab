@@ -1,54 +1,74 @@
 <!--
-  Omat Wazuh-säännöt IR-labraan.
-  Sijoita Wazuh-palvelimella tiedostoon /var/ossec/etc/rules/local_rules.xml ja käynnistä
-  wazuh-manager uudelleen.
+  Omat Wazuh-säännöt IR-labraan (Wazuh 4.14.11). Tämä on Wazuh-palvelimelle asennettu
+  versio: /var/ossec/etc/rules/local_rules.xml. Sääntöjen kuvaukset ovat englanniksi kuten
+  palvelimella.
 
-  HUOM: rule id -numerot (100xxx), if_sid-viittaukset ja kenttänimet (file/path) kannattaa
-  tarkistaa oman Wazuh-versiosi dekoodereita vasten. Testaa jokainen sääntö skenaariolla ja
-  kirjaa, laukesiko se (myös laukeamaton havainto on raporttiin hyvää sisältöä).
+  100100  SSH-kirjautuminen onnistuu, kun samasta IP:stä >= 5 väärää salasanaa (5760) / 5 min
+  100101  authorized_keys lisätty, muutettu tai poistettu (FIM 550/553/554)
+  100102  uusi tiedosto /var/spool/cron -hakemistossa (FIM 554)
+  100103  uusi .php/.phtml/.phar web-juuressa /var/www/html (FIM 554)
+  100104  Suricata-hälytys omista SID:eistä 9000001/9000002 (suricata/irlab-local.rules)
+
+  Kaikki ovat tasoa >= 10, joten ne lähtevät myös ntfy-ilmoituksina.
 -->
-<group name="local,ir-lab,">
+<!-- IR lab custom detection rules (Wazuh 4.14). IDs 100100-100104. -->
+<group name="local,irlab,">
 
-  <!-- 1) Onnistunut SSH-kirjautuminen brute force -yritysten jälkeen samasta IP:stä -->
-  <rule id="100101" level="12">
-    <if_sid>5715</if_sid>                 <!-- sshd: onnistunut kirjautuminen -->
-    <if_matched_sid>5720</if_matched_sid> <!-- edeltävät toistuvat epäonnistumiset -->
+  <!-- 1. SSH login success from an IP with >=5 failed passwords (rule 5760) in the last 5 minutes -->
+  <rule id="100100" level="13" frequency="5" timeframe="300">
+    <if_sid>5715</if_sid>
+    <if_matched_sid>5760</if_matched_sid>
     <same_source_ip />
-    <description>SSH-kirjautuminen onnistui brute forcen jälkeen (samasta IP:stä)</description>
-    <mitre><id>T1110</id><id>T1078</id></mitre>
+    <description>IR lab: SSH login by $(dstuser) from $(srcip) succeeded after repeated failed passwords (brute force success)</description>
+    <mitre>
+      <id>T1110.001</id>
+      <id>T1078</id>
+    </mitre>
+    <group>authentication_success,brute_force,</group>
   </rule>
 
-  <!-- 2) Uusi/muuttunut SSH authorized_keys -tiedosto (FIM) -> mahdollinen pysyvyys -->
-  <rule id="100110" level="12">
-    <if_group>syscheck</if_group>
-    <field name="file">authorized_keys$</field>
-    <description>Muutos SSH authorized_keys -tiedostoon (mahdollinen pysyvyys)</description>
-    <mitre><id>T1098.004</id></mitre>
+  <!-- 2. FIM: any authorized_keys file added, modified or deleted -->
+  <rule id="100101" level="12">
+    <if_sid>550,553,554</if_sid>
+    <field name="file" type="pcre2">/authorized_keys2?$</field>
+    <description>IR lab: SSH authorized_keys changed: $(file)</description>
+    <mitre>
+      <id>T1098.004</id>
+    </mitre>
+    <group>persistence,ssh_keys,</group>
   </rule>
 
-  <!-- 3) Uusi cron-job (FIM /var/spool/cron) -->
-  <rule id="100120" level="10">
-    <if_group>syscheck</if_group>
-    <field name="file">/var/spool/cron</field>
-    <description>Uusi tai muuttunut cron-tiedosto (/var/spool/cron)</description>
-    <mitre><id>T1053.003</id></mitre>
+  <!-- 3. FIM: new file under /var/spool/cron -->
+  <rule id="100102" level="10">
+    <if_sid>554</if_sid>
+    <field name="file" type="pcre2">^/var/spool/cron/</field>
+    <description>IR lab: New cron file created: $(file)</description>
+    <mitre>
+      <id>T1053.003</id>
+    </mitre>
+    <group>persistence,cron,</group>
   </rule>
 
-  <!-- 4) Webshell-epäily: uusi .php-tiedosto web-juuressa (FIM) -->
-  <rule id="100130" level="12">
-    <if_group>syscheck</if_group>
-    <field name="file">/var/www/.*\.php$</field>
-    <description>Uusi .php-tiedosto web-juuressa (webshell-epäily)</description>
-    <mitre><id>T1505.003</id></mitre>
+  <!-- 4. FIM: new PHP file in the web root (possible webshell) -->
+  <rule id="100103" level="12">
+    <if_sid>554</if_sid>
+    <field name="file" type="pcre2">^/var/www/html/.+\.(?i:php\d?|phtml|phar)$</field>
+    <description>IR lab: New PHP file in web root (possible webshell): $(file)</description>
+    <mitre>
+      <id>T1505.003</id>
+    </mitre>
+    <group>webshell,web,</group>
   </rule>
 
-  <!-- 5) Iso ulosmenevä siirto (Suricata eve.json -> Wazuh). Säädä kynnys/sid omaan
-       Suricata-konfiguraatioosi; tämä on lähtökohta. -->
-  <rule id="100140" level="10">
-    <if_group>suricata</if_group>
-    <field name="event_type">flow</field>
-    <description>Suricata: suuri ulosmenevä yhteys kohteesta (mahdollinen exfiltraatio)</description>
-    <mitre><id>T1048</id></mitre>
+  <!-- 5. Suricata: large outbound transfer from a lab target (custom SIDs 9000001/9000002 on the targets) -->
+  <rule id="100104" level="10">
+    <if_sid>86601</if_sid>
+    <field name="alert.signature_id">^9000001$|^9000002$</field>
+    <description>IR lab: Large outbound transfer from lab target $(src_ip) to $(dest_ip) (>10 MB): $(alert.signature)</description>
+    <mitre>
+      <id>T1048</id>
+    </mitre>
+    <group>exfiltration,suricata,</group>
   </rule>
 
 </group>
