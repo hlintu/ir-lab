@@ -1,0 +1,54 @@
+<!--
+  Omat Wazuh-säännöt IR-labraan.
+  Sijoita Wazuh-palvelimella tiedostoon /var/ossec/etc/rules/local_rules.xml ja käynnistä
+  wazuh-manager uudelleen.
+
+  HUOM: rule id -numerot (100xxx), if_sid-viittaukset ja kenttänimet (file/path) kannattaa
+  tarkistaa oman Wazuh-versiosi dekoodereita vasten. Testaa jokainen sääntö skenaariolla ja
+  kirjaa, laukesiko se (myös laukeamaton havainto on raporttiin hyvää sisältöä).
+-->
+<group name="local,ir-lab,">
+
+  <!-- 1) Onnistunut SSH-kirjautuminen brute force -yritysten jälkeen samasta IP:stä -->
+  <rule id="100101" level="12">
+    <if_sid>5715</if_sid>                 <!-- sshd: onnistunut kirjautuminen -->
+    <if_matched_sid>5720</if_matched_sid> <!-- edeltävät toistuvat epäonnistumiset -->
+    <same_source_ip />
+    <description>SSH-kirjautuminen onnistui brute forcen jälkeen (samasta IP:stä)</description>
+    <mitre><id>T1110</id><id>T1078</id></mitre>
+  </rule>
+
+  <!-- 2) Uusi/muuttunut SSH authorized_keys -tiedosto (FIM) -> mahdollinen pysyvyys -->
+  <rule id="100110" level="12">
+    <if_group>syscheck</if_group>
+    <field name="file">authorized_keys$</field>
+    <description>Muutos SSH authorized_keys -tiedostoon (mahdollinen pysyvyys)</description>
+    <mitre><id>T1098.004</id></mitre>
+  </rule>
+
+  <!-- 3) Uusi cron-job (FIM /var/spool/cron) -->
+  <rule id="100120" level="10">
+    <if_group>syscheck</if_group>
+    <field name="file">/var/spool/cron</field>
+    <description>Uusi tai muuttunut cron-tiedosto (/var/spool/cron)</description>
+    <mitre><id>T1053.003</id></mitre>
+  </rule>
+
+  <!-- 4) Webshell-epäily: uusi .php-tiedosto web-juuressa (FIM) -->
+  <rule id="100130" level="12">
+    <if_group>syscheck</if_group>
+    <field name="file">/var/www/.*\.php$</field>
+    <description>Uusi .php-tiedosto web-juuressa (webshell-epäily)</description>
+    <mitre><id>T1505.003</id></mitre>
+  </rule>
+
+  <!-- 5) Iso ulosmenevä siirto (Suricata eve.json -> Wazuh). Säädä kynnys/sid omaan
+       Suricata-konfiguraatioosi; tämä on lähtökohta. -->
+  <rule id="100140" level="10">
+    <if_group>suricata</if_group>
+    <field name="event_type">flow</field>
+    <description>Suricata: suuri ulosmenevä yhteys kohteesta (mahdollinen exfiltraatio)</description>
+    <mitre><id>T1048</id></mitre>
+  </rule>
+
+</group>
