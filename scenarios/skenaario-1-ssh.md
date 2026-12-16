@@ -15,19 +15,19 @@
 T1110 Brute Force · T1078 Valid Accounts · T1098.004 SSH Authorized Keys ·
 T1053.003 Cron · T1048 Exfiltration Over Alternative Protocol
 
-## Hyökkäysmuistiinpanot (täytä itse)
+## Hyökkäysmuistiinpanot
 
 | Aika | Toimenpide | Lähde-IP | Huomio |
 |------|------------|----------|--------|
 |      |            |          |        |
 
-## Havaitseminen (täytä tutkinnassa)
+## Havaitseminen
 
 | Sääntö | Laukesi? | Milloin |
 |--------|----------|---------|
-| Onnistunut kirjautuminen brute forcen jälkeen (100101) | | |
-| Uusi SSH-avain (100110) | | |
-| Uusi cron-job (100120) | | |
-| Iso ulosmeno (100140) | | |
+| Onnistunut kirjautuminen brute forcen jälkeen (100100) | | |
+| SSH-avain muuttunut (100101) | | |
+| Uusi cron-tiedosto (100102) | | |
+| Iso ulosmeno (100104) | | |
 
 ➡ Tutkinta ja raportti: [docs/tapausraportti-malli.md](../docs/tapausraportti-malli.md)
