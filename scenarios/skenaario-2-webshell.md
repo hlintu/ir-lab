@@ -13,17 +13,17 @@
 T1190 Exploit Public-Facing Application · T1505.003 Web Shell ·
 T1059 Command and Scripting Interpreter
 
-## Hyökkäysmuistiinpanot (täytä itse)
+## Hyökkäysmuistiinpanot
 
 | Aika | Toimenpide | Lähde-IP | Huomio |
 |------|------------|----------|--------|
 |      |            |          |        |
 
-## Havaitseminen (täytä tutkinnassa)
+## Havaitseminen
 
 | Sääntö | Laukesi? | Milloin |
 |--------|----------|---------|
-| Webshell-epäily, uusi .php (100130) | | |
+| Webshell-epäily, uusi .php (100103) | | |
 | www-data käynnistää shellin (auditd) | | |
 
 ➡ Tutkinta ja raportti: [docs/tapausraportti-malli.md](../docs/tapausraportti-malli.md)
